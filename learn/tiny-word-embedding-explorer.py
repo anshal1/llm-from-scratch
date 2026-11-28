@@ -6,16 +6,16 @@ import torch.nn.functional as F
 # takes one word as input and returs the probability for all the next possible words
 g = torch.Generator().manual_seed(2004)
 words = []
-with open("./words.txt") as f:
-    words = f.read().splitlines()
+with open("./sentences.txt") as f:
+    words = f.read().split(" ")
 
 words = list(set(words))
 w_len = len(words)
 
-stoi = {s:i for i, s in enumerate(words)}
+stoi = {s.replace("\n", "") :i for i, s in enumerate(words)}
 itos = {i:s for s, i in stoi.items()}
 
-input = []
+inp = []
 output = []
 # w_len - 1
 
@@ -23,13 +23,13 @@ for i, _ in enumerate(words):
     if i >= w_len - 1:
         break
     else:
-        input.append(i)
+        inp.append(i)
         output.append(i+1)
 
-input = torch.tensor(input)
+inp = torch.tensor(inp)
 output = torch.tensor(output)
 
-print(f"{input.shape=}")
+print(f"{inp.shape=}")
 print(f"{output.shape=}")
 
 # print(stoi)
@@ -45,19 +45,19 @@ bias = torch.randn(hid_layer_dim_1)
 weight = torch.randn((hid_layer_dim_1, w_len),generator=g)
 bias_2 = torch.randn(w_len)
 parameter = [hidden_layer, bias, weight, bias_2, embedding_vector]
-
+loss = torch.tensor([0])
 for p in parameter:
     p.requires_grad = True
-for i in range(100):
-    emb = embedding_vector[input]
+for i in range(1200):
+    emb = embedding_vector[inp]
     h = emb @ hidden_layer + bias;
     h = F.relu(h)
-    print(h.shape)
+    # print(h.shape)
     logits = h @ weight + bias_2
-    print(logits.shape)
+    # print(logits.shape)
 
     loss = F.cross_entropy(logits, output)
-    print(loss)
+    # print(loss)
 
     for p in parameter:
         p.grad = None
@@ -65,7 +65,9 @@ for i in range(100):
 
     with torch.no_grad():
        for p in parameter:
-           p -= 0.1 * p.grad
+           p -= 0.3 * p.grad
+
+print(f"Loss: {loss.item()}")
 # word = input("Enter the word: ")
 #
 # word_id = stoi.get(word)
@@ -89,3 +91,35 @@ for i in range(100):
 #
 # for i in sorted_probs[:10]:
 #     print(f"{itos[int(i.item())]}: {prob[i].item():.4f}")
+
+
+i_word = input("Enter the word: ")
+sentence_len = 20
+
+
+sentence = []
+sentence.append(i_word)
+word_id = stoi.get(str(i_word))
+
+while True:
+    with torch.no_grad():
+        if word_id == None:
+            break
+        word_embed = embedding_vector[word_id]
+
+        h = word_embed @ hidden_layer + bias
+        h = F.relu(h)
+
+        logits = h @ weight + bias_2
+
+        prob = torch.softmax(logits, dim=0)
+
+        sorted_probs = torch.argsort(prob, descending=True)
+        w = itos[int(sorted_probs[0].item())]
+        sentence.append(w)
+        word_id = stoi[w]
+        if len(sentence) >= sentence_len:
+            break
+        # print(f"\nNext word predictions for: {i_word}")
+
+print(" ".join(sentence))
