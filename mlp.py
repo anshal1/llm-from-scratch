@@ -1,0 +1,67 @@
+import torch
+import torch.nn.functional as F
+
+with open("names.txt") as f:
+    words = f.read().splitlines()
+
+print(len(words))
+
+chars = sorted(set("".join(words)))
+stoi = {s: i + 1 for i, s in enumerate(chars)}
+stoi["."] = 0
+itos = {i: s for s, i in stoi.items()}
+
+
+# build the dataset
+
+block_size = 3 # context length: how many characters do we take to predict the next one?
+# X = input, Y = Output
+X, Y = [], []
+for w in words[:10]:
+
+  #print(w)
+  context = [0] * block_size
+  for ch in w + '.':
+    ix = stoi[ch]
+    X.append(context)
+    Y.append(ix)
+    #print(''.join(itos[i] for i in context), '--->', itos[ix])
+    context = context[1:] + [ix] # crop and append
+
+X = torch.tensor(X)
+Y = torch.tensor(Y)
+
+print(X.shape)
+print(Y.shape)
+
+# lookup table C
+C = torch.randn((27, 2))
+layer_count = 100
+# we have 3 input character and every input is represented by 2 vector so total of 6 vectors, 100 is upto us
+# this is the hidden layer
+weight = torch.randn(6, layer_count)
+bias = torch.randn(layer_count)
+# this is the output layer
+w2 = torch.randn((layer_count, 27))
+b2 = torch.randn(27)
+parameters = [weight, bias, w2, b2]
+emb = C[X]
+
+for p in parameters:
+    p.requires_grad = True
+# print(emb)
+#
+# forward pass
+for _ in range(100):
+    h = torch.tanh(emb.view(-1, 6) @ weight + bias)
+    logits = h @ w2 + b2
+    loss = F.cross_entropy(logits, Y)
+    print(loss.item())
+
+    # backward pass
+    for p in parameters:
+        p.grad = None
+    loss.backward()
+
+    for p in parameters:
+        p.data += -0.1 * p.grad
