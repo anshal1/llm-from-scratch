@@ -1,4 +1,5 @@
 # NOTE - this file is for me to understand ow token IDs, embeddings, weight matrices, and matrix multiplication work, and to strenthen my knowledge.
+import random
 
 import torch
 import torch.nn.functional as F
@@ -6,13 +7,13 @@ import torch.nn.functional as F
 # takes one word as input and returs the probability for all the next possible words
 g = torch.Generator().manual_seed(2004)
 words = []
-with open("./sentences.txt") as f:
+with open("./shakespeare.txt") as f:
     words = f.read().split(" ")
 
 words = list(set(words))
 w_len = len(words)
 
-stoi = {s.replace("\n", "") :i for i, s in enumerate(words)}
+stoi = {s.replace("\n", " ").strip() :i for i, s in enumerate(words)}
 itos = {i:s for s, i in stoi.items()}
 
 inp = []
@@ -48,7 +49,7 @@ parameter = [hidden_layer, bias, weight, bias_2, embedding_vector]
 loss = torch.tensor([0])
 for p in parameter:
     p.requires_grad = True
-for i in range(1200):
+for i in range(1000):
     emb = embedding_vector[inp]
     h = emb @ hidden_layer + bias;
     h = F.relu(h)
@@ -57,7 +58,7 @@ for i in range(1200):
     # print(logits.shape)
 
     loss = F.cross_entropy(logits, output)
-    # print(loss)
+    print(loss.item())
 
     for p in parameter:
         p.grad = None
@@ -66,8 +67,6 @@ for i in range(1200):
     with torch.no_grad():
        for p in parameter:
            p -= 0.3 * p.grad
-
-print(f"Loss: {loss.item()}")
 # word = input("Enter the word: ")
 #
 # word_id = stoi.get(word)
@@ -93,13 +92,13 @@ print(f"Loss: {loss.item()}")
 #     print(f"{itos[int(i.item())]}: {prob[i].item():.4f}")
 
 
-i_word = input("Enter the word: ")
+i_word = itos[random.randint(0, w_len - 1)]
 sentence_len = 20
 
 
 sentence = []
 sentence.append(i_word)
-word_id = stoi.get(str(i_word))
+word_id = stoi.get(i_word)
 
 while True:
     with torch.no_grad():
@@ -115,9 +114,9 @@ while True:
         prob = torch.softmax(logits, dim=0)
 
         sorted_probs = torch.argsort(prob, descending=True)
-        w = itos[int(sorted_probs[0].item())]
-        sentence.append(w)
-        word_id = stoi[w]
+        ix = torch.multinomial(sorted_probs.float(), num_samples=1)
+        sentence.append(itos[int(ix.item())])
+        word_id = int(ix.item())
         if len(sentence) >= sentence_len:
             break
         # print(f"\nNext word predictions for: {i_word}")
