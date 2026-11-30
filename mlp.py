@@ -39,21 +39,26 @@ C = torch.randn((27, 2))
 layer_count = 100
 # we have 3 input character and every input is represented by 2 vector so total of 6 vectors, 100 is upto us
 # this is the hidden layer
-weight = torch.randn(6, layer_count)
+emb = C[X]
+print(emb.shape)
+hidden_layer = torch.randn(6, layer_count)
 bias = torch.randn(layer_count)
 # this is the output layer
 w2 = torch.randn((layer_count, 27))
 b2 = torch.randn(27)
-parameters = [weight, bias, w2, b2]
-emb = C[X]
+parameters = [hidden_layer, bias, w2, b2, C]
 
 for p in parameters:
     p.requires_grad = True
 # print(emb)
 #
 # forward pass
-for _ in range(100):
-    h = torch.tanh(emb.view(-1, 6) @ weight + bias)
+# lre = torch.linspace(-3, 0, 1000)
+# lrs = 10**lre
+# stats = {}
+for i in range(1):
+    h = torch.tanh(emb.view(-1, 6) @ hidden_layer + bias)
+    print(f"{emb.view(-1, 6).shape=}")
     logits = h @ w2 + b2
     loss = F.cross_entropy(logits, Y)
     print(loss.item())
@@ -62,6 +67,7 @@ for _ in range(100):
     for p in parameters:
         p.grad = None
     loss.backward()
-
+    # rate = lrs[i]
     for p in parameters:
         p.data += -0.1 * p.grad
+    # stats[rate] = loss.item()
