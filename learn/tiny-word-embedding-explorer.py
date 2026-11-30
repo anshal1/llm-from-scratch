@@ -7,7 +7,7 @@ import torch.nn.functional as F
 # takes one word as input and returs the probability for all the next possible words
 g = torch.Generator().manual_seed(2004)
 words = []
-with open("./sentences.txt") as f:
+with open("./conversations.txt") as f:
     words = f.read().split(" ")
 
 words = list(set(words))
@@ -50,14 +50,16 @@ loss = torch.tensor([0])
 for p in parameter:
     p.requires_grad = True
 for i in range(1000):
-    emb = embedding_vector[inp]
+
+    mini_batch = torch.randint(0, inp.shape[0], (200,))
+    emb = embedding_vector[inp[mini_batch]]
     h = emb @ hidden_layer + bias;
     h = F.relu(h)
     # print(h.shape)
     logits = h @ weight + bias_2
     # print(logits.shape)
 
-    loss = F.cross_entropy(logits, output)
+    loss = F.cross_entropy(logits, output[mini_batch])
     print(loss.item())
 
     for p in parameter:
@@ -66,7 +68,7 @@ for i in range(1000):
 
     with torch.no_grad():
        for p in parameter:
-           p -= 0.3 * p.grad
+           p -= 0.1 * p.grad
 # word = input("Enter the word: ")
 #
 # word_id = stoi.get(word)
