@@ -7,7 +7,7 @@ import torch.nn.functional as F
 # takes one word as input and returs the probability for all the next possible words
 g = torch.Generator().manual_seed(2004)
 words = []
-with open("./shakespeare.txt") as f:
+with open("./sentences.txt") as f:
     words = f.read().split(" ")
 
 words = list(set(words))
@@ -113,8 +113,7 @@ while True:
 
         prob = torch.softmax(logits, dim=0)
 
-        sorted_probs = torch.argsort(prob, descending=True)
-        ix = torch.multinomial(sorted_probs.float(), num_samples=1)
+        ix = torch.multinomial(prob.float(), num_samples=1)
         sentence.append(itos[int(ix.item())])
         word_id = int(ix.item())
         if len(sentence) >= sentence_len:
