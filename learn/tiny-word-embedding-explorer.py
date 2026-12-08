@@ -1,24 +1,28 @@
 # NOTE - this file is for me to understand ow token IDs, embeddings, weight matrices, and matrix multiplication work, and to strenthen my knowledge.
 import random
+import re
 
 import torch
 import torch.nn.functional as F
 
-# takes one word as input and returs the probability for all the next possible words
 g = torch.Generator().manual_seed(2004)
 words = []
 with open("./conversations.txt") as f:
-    words = f.read().split(" ")
+    words = f.read()
+    words = re.findall(r"\w+|\S", words)
 
 words = list(set(words))
 w_len = len(words)
+print(w_len)
+loss = torch.tensor(1/42597).float().log()
+print(loss)
+
 
 stoi = {s.replace("\n", " ").strip() :i for i, s in enumerate(words)}
 itos = {i:s for s, i in stoi.items()}
 
 inp = []
 output = []
-# w_len - 1
 
 for i, _ in enumerate(words):
     if i >= w_len - 1:
@@ -35,40 +39,46 @@ print(f"{output.shape=}")
 
 # print(stoi)
 # print(itos)
-embed_dim = 10
+embed_dim = 30
 # every word will be represented by a 10 number vector
 embedding_vector = torch.randn((w_len, embed_dim), generator=g)
 # every word is represented by 10 number hence dim=0 = 10, dim=1 is upto us
-hid_layer_dim_1 = 50
+hid_layer_dim_1 = 300
 hidden_layer = torch.randn((embed_dim, hid_layer_dim_1))
 bias = torch.randn(hid_layer_dim_1)
 
-weight = torch.randn((hid_layer_dim_1, w_len),generator=g)
-bias_2 = torch.randn(w_len)
+weight = torch.randn((hid_layer_dim_1, w_len),generator=g) * 0.01
+bias_2 = torch.randn(w_len) * 0
 parameter = [hidden_layer, bias, weight, bias_2, embedding_vector]
-loss = torch.tensor([0])
 for p in parameter:
     p.requires_grad = True
-for i in range(1000):
 
-    mini_batch = torch.randint(0, inp.shape[0], (200,))
-    emb = embedding_vector[inp[mini_batch]]
-    h = emb @ hidden_layer + bias;
-    h = F.relu(h)
-    # print(h.shape)
-    logits = h @ weight + bias_2
-    # print(logits.shape)
+print(sum(p.nelement() for p in parameter))
+mini_batch_size = 50
+def train(rate):
+    for i in range(50000):
+        mini_batch = torch.randint(0, inp.shape[0], (mini_batch_size,))
+        emb = embedding_vector[inp[mini_batch]]
+        h = emb @ hidden_layer + bias;
+        h = F.relu(h)
+        # print(h.shape)
+        logits = h @ weight + bias_2
+        # print(logits.shape)
 
-    loss = F.cross_entropy(logits, output[mini_batch])
-    print(loss.item())
+        loss = F.cross_entropy(logits, output[mini_batch])
+        print(loss.item())
 
-    for p in parameter:
-        p.grad = None
-    loss.backward()
+        for p in parameter:
+            p.grad = None
+        loss.backward()
 
-    with torch.no_grad():
-       for p in parameter:
-           p -= 0.1 * p.grad
+        with torch.no_grad():
+            for p in parameter:
+                if p.grad is not None:
+                    p -= rate * p.grad
+
+train(0.1)
+train(0.01)
 # word = input("Enter the word: ")
 #
 # word_id = stoi.get(word)
