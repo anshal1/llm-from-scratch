@@ -163,7 +163,7 @@ if not os.path.exists("model.pth"):
         },
         "model.pth",
     )
-
+max_tokens = 8
 # predict names
 for i in range(20):
     out = []
@@ -178,7 +178,7 @@ for i in range(20):
         ix = torch.multinomial(probs, num_samples=1).item()
         context = context[1:] + [ix]
         out.append(ix)
-        if ix == 0:
+        if ix == 0 or len(out) >= max_tokens:
             break
     print("".join(itos[i] for i in out))
 
